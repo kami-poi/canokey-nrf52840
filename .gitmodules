@@ -1,0 +1,3 @@
+[submodule "deps/canokey-core"]
+	path = deps/canokey-core
+	url = https://github.com/canokeys/canokey-core.git
