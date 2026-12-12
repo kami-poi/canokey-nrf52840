@@ -22,8 +22,8 @@ ENTRY(Reset_Handler)
 MEMORY
 {
     /* PCA10059 with the Nordic MBR and bootloader. */
-    FLASH (rx) : ORIGIN = 0x00001000, LENGTH = 0x000bf000
-    STORAGE (r) : ORIGIN = 0x000c0000, LENGTH = 0x00020000
+    FLASH (rx) : ORIGIN = 0x00001000, LENGTH = 0x0009f000
+    STORAGE (r) : ORIGIN = 0x000a0000, LENGTH = 0x00040000
     RAM (rwx) : ORIGIN = 0x20000008, LENGTH = 0x0003fff8
 }
 

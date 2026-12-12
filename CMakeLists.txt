@@ -18,12 +18,12 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 cmake_minimum_required(VERSION 4.4)
-project(canokey-nrf52840 VERSION LANGUAGES C ASM)
-
-set(CMAKE_C_STANDARD 23)
 
 set(CANOKEY_VERSIONS_FILE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/versions.cmake")
 include("${CANOKEY_VERSIONS_FILE}")
+
+project(canokey-nrf52840 VERSION "${CANOKEY_ADMIN_FIRMWARE_VERSION}" LANGUAGES C ASM)
+set(CMAKE_C_STANDARD 23)
 
 set(CACHE{CANOKEY_CORE_DIR}
         TYPE INTERNAL
