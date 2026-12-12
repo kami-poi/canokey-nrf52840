@@ -26,7 +26,7 @@ set(CANOKEY_VERSIONS_FILE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/versions.cmake")
 include("${CANOKEY_VERSIONS_FILE}")
 
 set(CACHE{CANOKEY_CORE_DIR}
-        TYPE PATH
+        TYPE INTERNAL
         HELP "CanoKey Core checkout"
         VALUE "${CMAKE_CURRENT_SOURCE_DIR}/deps/canokey-core"
 )
@@ -64,9 +64,14 @@ add_subdirectory("${CANOKEY_CORE_DIR}" canokey-core EXCLUDE_FROM_ALL)
 include(deps/nrf5_sdk/nRF5_SDK.cmake)
 
 add_executable(canokey-nrf52840
-        src/main.c
+        src/crypto/aes.c
+        src/crypto/cryptocell.c
+        src/crypto/ecc.c
+        src/crypto/hash.c
+        src/crypto/rand.c
         src/admin.c
         src/device.c
+        src/main.c
         src/storage.c
         src/usb.c
 )
@@ -83,6 +88,26 @@ target_link_options(canokey-nrf52840 PRIVATE
         -nostartfiles
         "LINKER:--gc-sections,-Map,${CMAKE_CURRENT_BINARY_DIR}/canokey-nrf52840.map"
 )
+
+# Provide inline CryptoCell SHA-1 and SHA-256 state to canokey-crypto and its callers.
+# Upstream sha.c still supplies the PSA SHA-512 implementation.
+target_include_directories(canokey-crypto BEFORE PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/crypto/sha-api")
+target_link_libraries(canokey-crypto nrf5-sdk-headers)
+set_property(SOURCE "${CANOKEY_CORE_DIR}/canokey-crypto/src/sha.c"
+        TARGET_DIRECTORY canokey-crypto APPEND PROPERTY COMPILE_DEFINITIONS CANOKEY_USE_PSA_SHA_API)
+
+# These protocol callers encode only X. The public ecdh() API still returns
+# both coordinates for short Weierstrass curves.
+set_property(SOURCE
+        "${CANOKEY_CORE_DIR}/applets/ctap/secret.c"
+        "${CANOKEY_CORE_DIR}/applets/openpgp/openpgp.c"
+        "${CANOKEY_CORE_DIR}/applets/piv/piv.c"
+        TARGET_DIRECTORY canokey-core APPEND PROPERTY COMPILE_DEFINITIONS ecdh=cc310_ecdh_x)
+
+foreach (primitive IN ITEMS aes_crypt K__short_weierstrass_generate K__short_weierstrass_sign ecc_sign)
+    target_link_options(canokey-nrf52840 PRIVATE "LINKER:--wrap=${primitive}")
+endforeach ()
+
 target_link_libraries(canokey-nrf52840 PRIVATE canokey-core nrf5-sdk dummyhost)
 
 add_subdirectory("${BOARD_DIR}")

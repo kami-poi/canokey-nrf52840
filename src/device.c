@@ -26,8 +26,6 @@
 #include <nrf.h>
 #include <nrfx_atomic.h>
 #include <picotls.h>
-#include <psa/crypto.h>
-#include <rand.h>
 
 enum { BUTTON_DEBOUNCE_MS = 20, BUTTON_HOLD_MS = 500 };
 
@@ -82,7 +80,8 @@ void device_delay(int ms)
 
 int device_atomic_compare_and_swap(volatile uint32_t* var, uint32_t expect, uint32_t update)
 {
-    return nrfx_atomic_u32_cmp_exch(var, &expect, update);
+    /* nrfx returns true on success. CanoKey expects zero. */
+    return nrfx_atomic_u32_cmp_exch(var, &expect, update) ? 0 : -1;
 }
 
 int device_spinlock_lock(volatile uint32_t* lock, uint32_t blocking)
@@ -140,38 +139,4 @@ static void update_button(const uint32_t now)
         set_touch_result(TOUCH_LONG);
     }
     if (now - touch_at >= TOUCH_EXPIRE_TIME && get_touch_result() != TOUCH_NO) set_touch_result(TOUCH_NO);
-}
-
-// TODO: 将加密实现迁移到 nRF 硬件平台
-void random_buffer(uint8_t* buf, size_t len)
-{
-    if (len == 0) return;
-    NRF_RNG->CONFIG = RNG_CONFIG_DERCEN_Enabled << RNG_CONFIG_DERCEN_Pos;
-    NRF_RNG->EVENTS_VALRDY = 0;
-    NRF_RNG->TASKS_START = 1;
-    while (len--)
-    {
-        while (NRF_RNG->EVENTS_VALRDY == 0)
-        {
-        }
-        *buf++ = (uint8_t)NRF_RNG->VALUE;
-        NRF_RNG->EVENTS_VALRDY = 0;
-    }
-    NRF_RNG->TASKS_STOP = 1;
-}
-
-uint32_t random32(void)
-{
-    uint32_t value;
-    random_buffer((uint8_t*)&value, sizeof(value));
-    return value;
-}
-
-psa_status_t mbedtls_psa_external_get_random(mbedtls_psa_external_random_context_t* context,
-                                             uint8_t* output, size_t size, size_t* output_length)
-{
-    (void)context;
-    random_buffer(output, size);
-    *output_length = size;
-    return PSA_SUCCESS;
 }

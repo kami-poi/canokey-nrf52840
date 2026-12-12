@@ -27,11 +27,17 @@
 int main(void)
 {
     platform_device_init();
-    if (platform_storage_init() < 0 || applets_install() < 0)
+    if (
+        platform_crypto_init() < 0 ||
+        platform_storage_init() < 0 ||
+        applets_install() < 0
+    )
     {
-        led_on();
+        // Blink led to inform error.
+        start_blinking_interval(0, 500);
         for (;;)
         {
+            device_update_led();
         }
     }
 

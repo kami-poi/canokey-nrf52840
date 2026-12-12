@@ -49,7 +49,12 @@ SECTIONS
         KEEP(*(.isr_vector))
         *(.text .text.*)
         *(.rodata .rodata.*)
+        . = ALIGN(4);
+        __start_crypto_data = .;
+        KEEP(*(.crypto_data))
+        __stop_crypto_data = .;
     } > FLASH :flash
+    ASSERT(__stop_crypto_data > __start_crypto_data, "nrf_crypto backend registration is missing")
 
     .ARM.extab : { *(.ARM.extab*) } > FLASH :flash
     .ARM.exidx :

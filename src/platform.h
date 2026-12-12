@@ -21,6 +21,7 @@
 #define CANOKEY_NRF52840_PLATFORM_H
 
 void platform_device_init(void);
+int platform_crypto_init(void);
 int platform_storage_init(void);
 void platform_usb_poll(void);
 
